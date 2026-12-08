@@ -130,7 +130,13 @@ O Jarvis-Code foi feito para crescer. Se você deseja adicionar novas funcionali
 2. **Plugins:** Utilize a estrutura de `plugins/` para criar novas habilidades.
 3. **Provedores:** Crie conectores em `providers/` para novas APIs de IA.
 
-Sinta-se livre para fazer um *Fork* do projeto, abrir *Issues* relatando bugs ou enviar um *Pull Request* com melhorias!
+
+## ✨ Melhorias (v1.3.0)
+*   **Estabilidade:** Refinamento no tratamento de erros de ferramentas e APIs (`main.py`). Mensagens de falha agora são mais amigáveis ao usuário, enquanto logs de depuração são mantidos para o desenvolvedor.
+
+## ✨ Melhorias (v1.4.0)
+*   **Pipeline Local:** Estabilização da inicialização do pipeline STT → LLM → TTS (`providers/engine_pipeline.py`). Validação e logging detalhado de falhas por componente (LLM, STT, TTS) para diagnóstico preciso e fallback limpo ao Gemini Live.
+
 
 ## 👨‍💻 Desenvolvedor
 
