@@ -1424,7 +1424,8 @@ class JarvisLive:
                 else:
                     result = f"Unknown tool: {name}"
 
-        except Exception as e: print(f"[JARVIS] ❌ Ferramenta '{name}' falhou. Por favor, verifique os logs de depuração ou tente novamente.")
+        except Exception as e:
+            print(f"[JARVIS] ❌ Ferramenta '{name}' falhou. Por favor, verifique os logs de depuração ou tente novamente.")
             result = f"Tool '{name}' failed: {e}"
             self.speak_error(name, e)
 
@@ -2157,6 +2158,77 @@ class JarvisLive:
             except Exception as e:
                 print(f"[Proactive] ⚠️ {e}")
 
+    # ── WhatsApp notifier ─────────────────────────────────────────────────────────
+
+    async def _run_whatsapp_notifier(self) -> None:
+        """
+        Background task: consumes WhatsApp notification queue and announces messages.
+        """
+        from actions.whatsapp_listener import _get_queue
+
+        q = _get_queue()
+        if q is None:
+            print("[WhatsApp] ⚠️ Queue not initialized - listener not started")
+            return
+
+        while True:
+            try:
+                # Wait for notification with timeout to allow checking session state
+                notif = await asyncio.wait_for(q.get(), timeout=5.0)
+            except asyncio.TimeoutError:
+                if not self.session or not self._awake:
+                    continue
+                # Check if we should skip (speaking or recent user speech)
+                with self._speaking_lock:
+                    speaking = self._is_speaking
+                recent_speech = (time.monotonic() - self._last_user_speech) < 10
+                if speaking or recent_speech:
+                    continue
+                continue
+            except Exception as e:
+                print(f"[WhatsApp] ⚠️ Queue error: {e}")
+                await asyncio.sleep(1)
+                continue
+
+            if not self.session or not self._awake:
+                continue
+
+            with self._speaking_lock:
+                speaking = self._is_speaking
+            recent_speech = (time.monotonic() - self._last_user_speech) < 10
+            if speaking or recent_speech:
+                # Re-queue for later if busy
+                try:
+                    await q.put(notif)
+                except Exception:
+                    pass
+                await asyncio.sleep(5)
+                continue
+
+            sender = notif.get("sender", "WhatsApp")
+            preview = notif.get("preview", "")
+
+            # Build announcement message
+            lang = "pt-BR"  # default, could be improved by reading memory
+            try:
+                memory = load_memory()
+                lang_e = memory.get("identity", {}).get("language", {})
+                lang = (lang_e.get("value", "") if isinstance(lang_e, dict) else str(lang_e)).strip() or "pt-BR"
+            except Exception:
+                pass
+
+            if preview:
+                msg = f"Mensagem de {sender} no WhatsApp: {preview}"
+            else:
+                msg = f"Mensagem de {sender} no WhatsApp"
+
+            # Use plugin_say to announce naturally
+            self.plugin_say(msg)
+            print(f"[WhatsApp] 📢 Anunciado: {msg[:80]}")
+
+            # Small gap between announcements
+            await asyncio.sleep(3)
+
     # ── Phone audio relay ────────────────────────────────────────────────────────
 
     async def _relay_phone_audio(self) -> None:
@@ -2480,6 +2552,7 @@ class JarvisLive:
                     tg.create_task(self._play_audio())
                     tg.create_task(self._run_system_monitor())
                     tg.create_task(self._run_background_monitor())
+                    tg.create_task(self._run_whatsapp_notifier())
                     tg.create_task(self._run_proactive_mode())
                     tg.create_task(self._run_sleep_watch())
                     if self._dashboard:
