@@ -1155,12 +1155,24 @@ def _make(cfg: dict) -> PipelineEngine:
 
     def part(slot: str):
         pid = str(cfg.get(slot) or "").strip()
-        return registry.build(pid, get_provider_config(pid)) if pid else None
+        if not pid:
+            return None
+        try:
+            provider = registry.build(pid, get_provider_config(pid))
+            return provider
+        except Exception as e:
+            # Log exactly which component failed and why, before bubbling up
+            import traceback
+            print(f"[Pipeline] ⚠️ Failed to build '{slot}' provider '{pid}': {type(e).__name__}: {e}")
+            traceback.print_exc()
+            raise RuntimeError(f"Pipeline component '{slot}' ({pid}) failed to initialize: {e}") from e
 
     llm = part("llm")
     if llm is None:
-        raise RuntimeError("the pipeline engine needs a language model")
-    return PipelineEngine(llm, part("stt"), part("tts"),
+        raise RuntimeError("the pipeline engine needs a language model (configure 'llm' in pipeline settings)")
+    stt = part("stt")
+    tts = part("tts")
+    return PipelineEngine(llm, stt, tts,
                           config=cfg.get("live_config"), log=cfg.get("log"))
 
 
