@@ -137,6 +137,9 @@ O Jarvis-Code foi feito para crescer. Se você deseja adicionar novas funcionali
 ## ✨ Melhorias (v1.4.0)
 *   **Pipeline Local:** Estabilização da inicialização do pipeline STT → LLM → TTS (`providers/engine_pipeline.py`). Validação e logging detalhado de falhas por componente (LLM, STT, TTS) para diagnóstico preciso e fallback limpo ao Gemini Live.
 
+## ✨ Melhorias (v1.5.0)
+*   **Integração WhatsApp (Linux):** Novo módulo `actions/whatsapp_listener.py` que escuta notificações do sistema via DBus (`org.freedesktop.Notifications`). Quando uma mensagem do WhatsApp chega, o Jarvis anuncia automaticamente: "Mensagem de <nome> no WhatsApp". Controle total via LLM com ações `start`, `stop`, `status`. Requer dependências `pydbus` e `pygobject` no Linux com sessão gráfica ativa.
+
 
 ## 👨‍💻 Desenvolvedor
 
