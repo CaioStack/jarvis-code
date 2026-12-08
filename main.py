@@ -1424,7 +1424,7 @@ class JarvisLive:
                 else:
                     result = f"Unknown tool: {name}"
 
-        except Exception as e: print(f"[JARVIS] ❌ Tool '{name}' failed: {e}\n{traceback.format_exc()}")
+        except Exception as e: print(f"[JARVIS] ❌ Ferramenta '{name}' falhou. Por favor, verifique os logs de depuração ou tente novamente.")
             result = f"Tool '{name}' failed: {e}"
             self.speak_error(name, e)
 
