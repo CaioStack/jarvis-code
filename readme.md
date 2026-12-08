@@ -3,6 +3,7 @@
 ![Python](https://img.shields.io/badge/python-3.9+-blue.svg)
 ![CI](https://img.shields.io/github/actions/workflow/status/CaioStack/jarvis-code/ci.yml?branch=main)
 ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
+![Version: v1.6.0](https://img.shields.io/badge/Version-v1.6.0-brightgreen.svg)
 ![Status: Em Desenvolvimento](https://img.shields.io/badge/Status-Em%20Desenvolvimento-brightgreen.svg)
 
 **Jarvis-Code** é um sistema de Inteligência Artificial modular, altamente customizável e expansível, desenvolvido totalmente em Python. Inspirado no icônico assistente virtual, este projeto foi desenhado para ser um núcleo de IA capaz de gerenciar memória, executar ações complexas, integrar-se com provedores externos de LLMs e oferecer uma interface de controle intuitiva.
