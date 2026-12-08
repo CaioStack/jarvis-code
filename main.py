@@ -45,6 +45,13 @@ from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
 
+# WhatsApp bridge HTTP endpoint
+try:
+    from aiohttp import web
+    _AIOHTTP_OK = True
+except ImportError:
+    _AIOHTTP_OK = False
+
 import sounddevice as sd
 import numpy as np
 from google import genai
@@ -2229,6 +2236,95 @@ class JarvisLive:
             # Small gap between announcements
             await asyncio.sleep(3)
 
+    # ── WhatsApp bridge HTTP endpoint ──────────────────────────────────────────────
+
+    async def _run_whatsapp_bridge_server(self) -> None:
+        """
+        Background task: HTTP server to receive WhatsApp messages from whatsapp-web.js bridge.
+        Listens on port 8765 at /whatsapp endpoint.
+        """
+        if not _AIOHTTP_OK:
+            print("[WhatsApp Bridge] ⚠️ aiohttp not installed — bridge server disabled")
+            return
+
+        # Optional shared secret for basic auth (set WHATSAPP_BRIDGE_SECRET env var)
+        import os
+        secret = os.environ.get("WHATSAPP_BRIDGE_SECRET")
+
+        async def handle_whatsapp(request):
+            # Validate secret if configured
+            if secret:
+                auth = request.headers.get("Authorization", "")
+                if not auth.startswith("Bearer ") or auth[7:] != secret:
+                    return web.json_response({"error": "Unauthorized"}, status=401)
+
+            try:
+                data = await request.json()
+            except Exception:
+                return web.json_response({"error": "Invalid JSON"}, status=400)
+
+            # Expected payload from bridge:
+            # {
+            #   "type": "message" | "media",
+            #   "from": "sender name",
+            #   "fromNumber": "phone number",
+            #   "body": "message text",
+            #   "timestamp": ms since epoch,
+            #   "isGroup": bool,
+            #   "groupName": "group name or null",
+            #   "messageId": "unique id"
+            # }
+
+            msg_type = data.get("type", "message")
+            sender = data.get("from", "WhatsApp")
+            body = data.get("body", "") or data.get("caption", "")
+            is_group = data.get("isGroup", False)
+            group_name = data.get("groupName")
+
+            # Build announcement message
+            lang = "pt-BR"
+            try:
+                memory = load_memory()
+                lang_e = memory.get("identity", {}).get("language", {})
+                lang = (lang_e.get("value", "") if isinstance(lang_e, dict) else str(lang_e)).strip() or "pt-BR"
+            except Exception:
+                pass
+
+            if is_group and group_name:
+                prefix = f"Mensagem de {sender} no grupo {group_name}"
+            else:
+                prefix = f"Mensagem de {sender} no WhatsApp"
+
+            if body:
+                msg = f"{prefix}: {body}"
+            else:
+                msg = prefix
+
+            # Use plugin_say to announce naturally
+            self.plugin_say(msg)
+            print(f"[WhatsApp Bridge] 📢 Anunciado: {msg[:80]}")
+
+            return web.json_response({"ok": True})
+
+        app = web.Application()
+        app.router.add_post("/whatsapp", handle_whatsapp)
+        app.router.add_get("/health", lambda r: web.json_response({"ok": True}))
+
+        runner = web.AppRunner(app)
+        await runner.setup()
+        site = web.TCPSite(runner, "0.0.0.0", 8765)
+        await site.start()
+        print("[WhatsApp Bridge] 🌐 HTTP server running on http://0.0.0.0:8765")
+
+        # Keep running until cancelled
+        try:
+            while True:
+                await asyncio.sleep(3600)  # sleep long, cancelled by TaskGroup
+        except asyncio.CancelledError:
+            pass
+        finally:
+            await runner.cleanup()
+
     # ── Phone audio relay ────────────────────────────────────────────────────────
 
     async def _relay_phone_audio(self) -> None:
@@ -2553,6 +2649,7 @@ class JarvisLive:
                     tg.create_task(self._run_system_monitor())
                     tg.create_task(self._run_background_monitor())
                     tg.create_task(self._run_whatsapp_notifier())
+                    tg.create_task(self._run_whatsapp_bridge_server())
                     tg.create_task(self._run_proactive_mode())
                     tg.create_task(self._run_sleep_watch())
                     if self._dashboard:

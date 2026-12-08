@@ -54,21 +54,22 @@ Abaixo está o mapeamento exato da arquitetura do projeto:
 
 ```text
 📦 jarvis-code
- ┣ 📂 actions/         # Declarações de ações que a IA pode executar
- ┣ 📂 config/          # Configuração (api_keys.json não é versionado; veja api_keys.example.json)
- ┣ 📂 core/            # Cérebro: orquestração, desfazer, carregador de ações/plugins
- ┣ 📂 dashboard/       # Painel de controle remoto (FastAPI)
- ┣ 📂 memory/          # Persistência de contexto e memória
- ┣ 📂 plugins/         # Extensões de habilidades isoladas
- ┣ 📂 providers/       # Conectores de LLM, TTS/STT e o pipeline local
- ┣ 📂 tests/           # Testes pytest (desfazer, schema, carregador de ações)
- ┣ 📂 .github/         # Integração contínua (CI)
- ┣ 📜 LICENSE          # Termos de licença de uso do software
- ┣ 📜 main.py          # Ponto de entrada do núcleo da aplicação
- ┣ 📜 pyproject.toml   # Empacotamento e metadados do projeto
- ┣ 📜 readme.md        # Documentação principal do projeto
- ┣ 📜 requirements.txt # Lista de bibliotecas e dependências (marcadas por SO)
- ┗ 📜 ui.py            # Interface do usuário (PyQt6)
+ ┣ 📂 actions/           # Declarações de ações que a IA pode executar
+ ┣ 📂 config/            # Configuração (api_keys.json não é versionado; veja api_keys.example.json)
+ ┣ 📂 core/              # Cérebro: orquestração, desfazer, carregador de ações/plugins
+ ┣ 📂 dashboard/         # Painel de controle remoto (FastAPI)
+ ┣ 📂 memory/            # Persistência de contexto e memória
+ ┣ 📂 plugins/           # Extensões de habilidades isoladas
+ ┣ 📂 providers/         # Conectores de LLM, TTS/STT e o pipeline local
+ ┣ 📂 tests/             # Testes pytest (desfazer, schema, carregador de ações)
+ ┣ 📂 whatsapp-bridge/   # Bridge Node.js (whatsapp-web.js) para integração WhatsApp real
+ ┣ 📂 .github/           # Integração contínua (CI)
+ ┣ 📜 LICENSE            # Termos de licença de uso do software
+ ┣ 📜 main.py            # Ponto de entrada do núcleo da aplicação
+ ┣ 📜 pyproject.toml     # Empacotamento e metadados do projeto
+ ┣ 📜 readme.md          # Documentação principal do projeto
+ ┣ 📜 requirements.txt   # Lista de bibliotecas e dependências (marcadas por SO)
+ ┗ 📜 ui.py              # Interface do usuário (PyQt6)
 ```
 
 ## 🚀 Como Iniciar
@@ -138,7 +139,16 @@ O Jarvis-Code foi feito para crescer. Se você deseja adicionar novas funcionali
 *   **Pipeline Local:** Estabilização da inicialização do pipeline STT → LLM → TTS (`providers/engine_pipeline.py`). Validação e logging detalhado de falhas por componente (LLM, STT, TTS) para diagnóstico preciso e fallback limpo ao Gemini Live.
 
 ## ✨ Melhorias (v1.5.0)
-*   **Integração WhatsApp (Linux):** Novo módulo `actions/whatsapp_listener.py` que escuta notificações do sistema via DBus (`org.freedesktop.Notifications`). Quando uma mensagem do WhatsApp chega, o Jarvis anuncia automaticamente: "Mensagem de <nome> no WhatsApp". Controle total via LLM com ações `start`, `stop`, `status`. Requer dependências `pydbus` e `pygobject` no Linux com sessão gráfica ativa.
+*   **Integração WhatsApp (Linux/DBus):** Novo módulo `actions/whatsapp_listener.py` que escuta notificações do sistema via DBus (`org.freedesktop.Notifications`). Quando uma mensagem do WhatsApp chega, o Jarvis anuncia automaticamente: "Mensagem de <nome> no WhatsApp". Controle total via LLM com ações `start`, `stop`, `status`. Requer dependências `pydbus` e `pygobject` no Linux com sessão gráfica ativa. ⚠️ *Nota: pode não capturar notificações do WhatsApp Web/Desktop moderno que usam daemon de notificação.*
+
+## ✨ Melhorias (v1.6.0)
+*   **Integração WhatsApp via Bridge (whatsapp-web.js):** Nova arquitetura robusta usando `whatsapp-web.js` (Node.js) que conecta diretamente no WhatsApp Web via QR code, capturando **todas** as mensagens (individuais, grupos, mídia) independentemente do sistema de notificações. Bridge roda como processo separado e encaminha mensagens pro Jarvis via HTTP (porta 8765). Servidor HTTP embutido no `main.py` recebe e anuncia via `plugin_say`.
+    *   **Como usar:**
+        1. `cd whatsapp-bridge && npm install`
+        2. `cd whatsapp-bridge && npm start` → escaneie QR code com WhatsApp do celular
+        3. `python main.py` (inicia servidor HTTP na porta 8765 automaticamente)
+        4. Recebe msg no WhatsApp → Jarvis anuncia: "Mensagem de <nome> no WhatsApp: <texto>"
+    *   Opcional: defina `WHATSAPP_BRIDGE_SECRET` no ambiente para autenticação Bearer token.
 
 
 ## 👨‍💻 Desenvolvedor

@@ -1,0 +1,13 @@
+# Dependencies
+node_modules/
+
+# WhatsApp session data (contains private auth)
+.wwebjs_auth/
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db
